@@ -1,10 +1,7 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Routes, Route, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
-import Man from './pages/Man';
-import Women from './pages/Women';
 import About from './pages/About';
-import ProductDetails from './pages/ProductDetails';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CustomCursor from './components/CustomCursor';
@@ -14,34 +11,47 @@ import QuickViewModal from './components/QuickViewModal';
 import Loader from './components/Loader';
 import { AnimatePresence } from 'framer-motion';
 
-// Admin Imports
+// Admin Context (lightweight provider)
 import { AdminProvider } from './context/AdminContext';
-import AdminLayout from './layouts/AdminLayout';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminProducts from './pages/admin/AdminProducts';
-import AdminOrders from './pages/admin/AdminOrders';
-import AdminCustomers from './pages/admin/AdminCustomers';
-import AdminInventory from './pages/admin/AdminInventory';
-import AdminMarketing from './pages/admin/AdminMarketing';
-import AdminAnalytics from './pages/admin/AdminAnalytics';
-import AdminCMS from './pages/admin/AdminCMS';
-import AdminSettings from './pages/admin/AdminSettings';
-import AdminMedia from './pages/admin/AdminMedia';
-import AdminAuth from './pages/admin/AdminAuth';
-import AdminLogin from './pages/admin/AdminLogin';
-import Profile from './pages/Profile';
-import CustomDesigner from './pages/CustomDesigner';
-import Contact from './pages/Contact';
-import SizeGuide from './pages/SizeGuide';
-import Careers from './pages/Careers';
-import Sustainability from './pages/Sustainability';
-import Privacy from './pages/Privacy';
 
 // Protection Guards
 import PersistLogin from './components/common/PersistLogin';
 import AdminRoute from './components/common/AdminRoute';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import ScrollToTop from './components/common/ScrollToTop';
+
+// Lazy-loaded Storefront & Secondary Pages
+const Man = lazy(() => import('./pages/Man'));
+const Women = lazy(() => import('./pages/Women'));
+const ProductDetails = lazy(() => import('./pages/ProductDetails'));
+const CustomDesigner = lazy(() => import('./pages/CustomDesigner'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Contact = lazy(() => import('./pages/Contact'));
+const SizeGuide = lazy(() => import('./pages/SizeGuide'));
+const Careers = lazy(() => import('./pages/Careers'));
+const Sustainability = lazy(() => import('./pages/Sustainability'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+
+// Lazy-loaded Auth & Admin Pages
+const AdminAuth = lazy(() => import('./pages/admin/AdminAuth'));
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'));
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'));
+const AdminCustomers = lazy(() => import('./pages/admin/AdminCustomers'));
+const AdminInventory = lazy(() => import('./pages/admin/AdminInventory'));
+const AdminMarketing = lazy(() => import('./pages/admin/AdminMarketing'));
+const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'));
+const AdminCMS = lazy(() => import('./pages/admin/AdminCMS'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminMedia = lazy(() => import('./pages/admin/AdminMedia'));
+
+const RouteFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="w-7 h-7 border-2 border-zinc-300 dark:border-zinc-700 border-t-[#e8fc08] rounded-full animate-spin" />
+  </div>
+);
 
 function App() {
   const [isLoading, setIsLoading] = useState(() => {
@@ -78,6 +88,7 @@ function App() {
 
         {/* Main content body */}
         <main className="flex-grow">
+          <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route element={<PersistLogin />}>
                 {/* Storefront Routes (Accessible to everyone) */}
@@ -125,6 +136,7 @@ function App() {
                 </Route>
               </Route>
             </Routes>
+          </Suspense>
         </main>
 
         {/* Global storefront footer: Hide only on admin panel routes */}

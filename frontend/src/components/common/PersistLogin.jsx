@@ -1,17 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { selectCurrentToken, setCredentials, setLoading } from '../../features/auth/authSlice.js';
 import { useRefreshTokenSilentMutation } from '../../services/authApi.js';
 import { userApi } from '../../services/userApi.js';
-import Loader from '../Loader.jsx';
 
 const PersistLogin = ({ children }) => {
   const token = useSelector(selectCurrentToken);
   const dispatch = useDispatch();
   const [refreshSilent] = useRefreshTokenSilentMutation();
   const [triggerGetProfile] = userApi.useLazyGetProfileQuery();
-  const [isRefreshing, setIsRefreshing] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
@@ -25,14 +23,13 @@ const PersistLogin = ({ children }) => {
         if (!newAccessToken) {
           if (isMounted) {
             dispatch(setLoading(false));
-            setIsRefreshing(false);
           }
           return;
         }
 
         // Fetch User profile to fully reconstruct session
         const profileResult = await triggerGetProfile().unwrap();
-        
+
         if (isMounted) {
           dispatch(
             setCredentials({
@@ -41,14 +38,13 @@ const PersistLogin = ({ children }) => {
             })
           );
         }
-      } catch (err) {
+      } catch {
         // Silent failure is fine: user is simply anonymous/unauthenticated
         if (isMounted) {
           dispatch(setLoading(false));
         }
       } finally {
         if (isMounted) {
-          setIsRefreshing(false);
           dispatch(setLoading(false));
         }
       }
@@ -58,7 +54,6 @@ const PersistLogin = ({ children }) => {
     if (!token) {
       verifyRefreshToken();
     } else {
-      setIsRefreshing(false);
       dispatch(setLoading(false));
     }
 
@@ -67,14 +62,8 @@ const PersistLogin = ({ children }) => {
     };
   }, [token, refreshSilent, triggerGetProfile, dispatch]);
 
-  if (isRefreshing) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-black">
-        <Loader />
-      </div>
-    );
-  }
-
+  // Never block public storefront routes while silent refresh runs in the background.
+  // ProtectedRoute and AdminRoute already wait on authSlice.isLoading when needed.
   return children || <Outlet />;
 };
 
